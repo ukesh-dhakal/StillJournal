@@ -1,0 +1,14 @@
+import Link from 'next/link';
+import { db } from '@/lib/db';
+import { requireUser } from '@/lib/auth';
+import { signOut, deleteEntry } from '@/app/actions';
+
+type Entry = { id: string; title: string; body: string; updated_at: Date };
+const dateParts = (date: Date) => ({ day: new Intl.DateTimeFormat('en', { day: '2-digit' }).format(date), month: new Intl.DateTimeFormat('en', { month: 'short' }).format(date), full: new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(date) });
+
+export default async function Journal() {
+  const userId = await requireUser();
+  const result = await db.query<Entry>('SELECT id,title,body,updated_at FROM entries WHERE user_id=$1 ORDER BY updated_at DESC', [userId]);
+  const entries = result.rows;
+  return <main className="journal-shell"><header className="topbar"><Link className="brand" href="/journal">stillword<span>.</span></Link><div className="top-actions"><span className="private-note">Your private journal</span><form action={signOut}><button className="text-button">Sign out</button></form></div></header><section className="journal-content"><div className="journal-heading"><div><p className="eyebrow">Your pages</p><h1>A little space<br/>for everything.</h1><p className="lead">A place to gather your days, one entry at a time.</p></div><Link className="button primary new-entry" href="/entries/new">Write an entry <span aria-hidden="true">→</span></Link></div><div className="entry-section"><div className="section-line"><h2>Recent entries</h2><span>{entries.length} {entries.length === 1 ? 'entry' : 'entries'}</span></div>{entries.length ? <div className="entry-list">{entries.map((entry) => { const d = dateParts(new Date(entry.updated_at)); return <article className="entry-row" key={entry.id}><div className="entry-date"><span>{d.month}</span><strong>{d.day}</strong></div><div className="entry-info"><p className="entry-full-date">{d.full}</p><h3><Link href={`/entries/${entry.id}/edit`}>{entry.title}</Link></h3><p className="entry-excerpt">{entry.body || 'No writing in this entry yet.'}</p></div><div className="entry-actions"><Link href={`/entries/${entry.id}/edit`} aria-label={`Edit ${entry.title}`}>Edit</Link><form action={deleteEntry}><input type="hidden" name="id" value={entry.id}/><button className="delete-link" aria-label={`Delete ${entry.title}`}>Delete</button></form></div></article>; })}</div> : <div className="empty-state"><div className="empty-mark" aria-hidden="true"></div><h3>Your first page is waiting.</h3><p>Start with anything — a thought, a moment, or just how today felt.</p><Link className="button outline" href="/entries/new">Write your first entry</Link></div>}</div></section><footer className="journal-footer"><span>stillword.</span><span>Take your time.</span></footer></main>;
+}

@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: stillword
+      POSTGRES_USER: stillword
+      POSTGRES_PASSWORD: stillword_local_only
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - stillword_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stillword -d stillword"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+volumes:
+  stillword_postgres:
